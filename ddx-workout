@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DDX Калуга — Трекер тренировок (Matrix)</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-hover: #263349;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --border: #334155;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 40px;
+            line-height: 1.4;
+        }
+
+        header {
+            background: #162032;
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--accent);
+        }
+
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg);
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .timer-display {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            font-size: 15px;
+            min-width: 44px;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .timer-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .timer-btn:active {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .days-nav {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .day-tab {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 4px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .day-tab.active {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+        }
+
+        .day-tab.completed::after {
+            content: "✓";
+            position: absolute;
+            top: -5px;
+            right: -3px;
+            background: var(--success);
+            color: #fff;
+            font-size: 10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .day-header {
+            margin-bottom: 16px;
+        }
+
+        .day-title {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--card);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .warmup-card {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .warmup-text {
+            font-size: 13px;
+        }
+
+        .warmup-text strong {
+            color: var(--accent);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .exercise-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .ex-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .ex-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .ex-machine {
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .ex-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 12px;
+        }
+
+        .badge {
+            background: var(--bg);
+            padding: 4px 8px;
+            border-radius: 6px;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .sets-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .set-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            background: var(--bg);
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .set-btn.checked {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+        }
+
+        .weight-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .weight-input {
+            width: 68px;
+            height: 44px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .weight-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .tech-toggle {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 12px;
+            display: inline-block;
+        }
+
+        .tech-details {
+            display: none;
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 13px;
+            color: #cbd5e1;
+            border-left: 3px solid var(--accent);
+        }
+
+        .tech-details.open {
+            display: block;
+        }
+
+        .tech-details ul {
+            padding-left: 16px;
+        }
+
+        .tech-details li {
+            margin-bottom: 4px;
+        }
+
+        .footer-actions {
+            margin-top: 24px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-reset {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-reset:active {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <div>
+            <h1>DDX Fitness Калуга</h1>
+            <div class="subtitle">Matrix Ultra / Versa • Отдых 60–90 сек</div>
+        </div>
+        <div class="timer-box">
+            <span class="timer-display" id="timerDisplay">01:30</span>
+            <button class="timer-btn" onclick="startTimer(60)">60с</button>
+            <button class="timer-btn" onclick="startTimer(90)">90с</button>
+            <button class="timer-btn" onclick="resetTimer()">✕</button>
+        </div>
+    </div>
+    <div class="days-nav" id="daysNav"></div>
+</header>
+
+<div class="container">
+    <div class="day-header">
+        <div class="day-title" id="dayTitle"></div>
+        <div class="subtitle" id="daySubtitle"></div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+    </div>
+
+    <div class="warmup-card" onclick="toggleWarmup()">
+        <div class="warmup-text">
+            <strong>Разминка (7–10 мин)</strong>
+            Дорожка или эллипс Matrix перед началом
+        </div>
+        <div class="set-btn" id="warmupCheck">✓</div>
+    </div>
+
+    <div id="exercisesList"></div>
+
+    <div class="footer-actions">
+        <button class="btn-reset" onclick="resetCurrentDay()">Сбросить галочки за этот день</button>
+    </div>
+</div>
+
+<script>
+const workoutPlan = [
+    {
+        short: "Пн",
+        title: "ПОНЕДЕЛЬНИК — Грудь и Трицепс",
+        subtitle: "Толкающие мышцы",
+        exercises: [
+            {
+                name: "1. Жим от груди сидя",
+                machine: "Matrix Chest Press",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Сиденье: рукояти строго на уровне середины груди.",
+                    "Спина: лопатки сведены и прижаты к спинке.",
+                    "Движение: выжимайте вперёд на выдохе, не сводя локти в замок."
+                ]
+            },
+            {
+                name: "2. Сведение рук в тренажёре",
+                machine: "Matrix Pec Fly",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Сиденье: плечи и кисти на одной горизонтальной линии.",
+                    "Локти: слегка согнуты и зафиксированы на протяжении подхода.",
+                    "Движение: плавно сводите руки перед грудью без удара плит."
+                ]
+            },
+            {
+                name: "3. Разгибание рук на трицепс в блоке",
+                machine: "Matrix Functional Trainer",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Хват: прямая рукоять или канат на верхнем блоке.",
+                    "Локти: плотно прижаты к бокам корпуса и неподвижны.",
+                    "Движение: полностью разгибайте предплечья вниз на выдохе."
+                ]
+            },
+            {
+                name: "4. Скручивания на пресс сидя",
+                machine: "Matrix Abdominal Crunch",
+                sets: 3,
+                reps: "15",
+                load: "Комфортный",
+                tips: [
+                    "Посадка: поясница прижата к спинке, стопы на упорах.",
+                    "Движение: скручивайте грудную клетку вниз на мощном выдохе.",
+                    "Важно: работайте прессом, не тяните вес руками и шеей."
+                ]
+            }
+        ]
+    },
+    {
+        short: "Вт",
+        title: "ВТОРНИК — Спина и Бицепс",
+        subtitle: "Тянущие мышцы",
+        exercises: [
+            {
+                name: "1. Вертикальная тяга к груди",
+                machine: "Matrix Lat Pulldown",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Валики: плотно фиксируют бёдра, стопы на полу.",
+                    "Хват: чуть шире плеч, грудь слегка приподнята вверх.",
+                    "Движение: тяните рукоять локтями к верху груди без рывков."
+                ]
+            },
+            {
+                name: "2. Горизонтальная тяга сидя",
+                machine: "Matrix Seated Row",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Упор: грудь плотно прижата к опорной подушке.",
+                    "Хват: нейтральный (ладони смотрят друг на друга).",
+                    "Движение: тяните локти назад вдоль корпуса, сводя лопатки."
+                ]
+            },
+            {
+                name: "3. Сгибание рук на бицепс в тренажёре",
+                machine: "Matrix Biceps Curl",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Посадка: задняя поверхность плеч лежит на пюпитре.",
+                    "Ось вращения: локти совпадают с жёлтым маркером оси.",
+                    "Движение: плавно сгибайте руки, не отрывая локти от подушки."
+                ]
+            },
+            {
+                name: "4. Разгибание спины сидя (поясница)",
+                machine: "Matrix Back Extension",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий",
+                tips: [
+                    "Ось вращения: маркер тренажёра на уровне тазобедренного сустава.",
+                    "Движение: плавно отклоняйтесь назад до прямой линии корпуса.",
+                    "Нагрузка: ставьте лёгкий вес без резких рывков в пояснице."
+                ]
+            }
+        ]
+    },
+    {
+        short: "Ср",
+        title: "СРЕДА — Ноги и Ягодицы",
+        subtitle: "Нижняя часть тела",
+        exercises: [
+            {
+                name: "1. Жим ногами в тренажёре",
+                machine: "Matrix Leg Press",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Постановка стоп: на ширине плеч по центру платформы.",
+                    "Поясница: плотно прижата к спинке, таз не отрывается.",
+                    "Движение: выжимайте платформу, оставляя колени чуть мягкими."
+                ]
+            },
+            {
+                name: "2. Разгибание ног сидя (квадрицепс)",
+                machine: "Matrix Leg Extension",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Валик: лежит на нижней части голени над стопой.",
+                    "Колени: строго напротив маркера оси вращения тренажёра.",
+                    "Движение: плавно выпрямляйте ноги с паузой 1 сек наверху."
+                ]
+            },
+            {
+                name: "3. Сгибание ног сидя (задняя поверхность)",
+                machine: "Matrix Seated Leg Curl",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Фиксация: верхний валик плотно прижимает бёдра сверху.",
+                    "Нижний валик: находится над ахилловым сухожилием.",
+                    "Движение: плавно сгибайте голени вниз под сиденье на выдохе."
+                ]
+            },
+            {
+                name: "4. Отведение ноги назад / Сведение бёдер",
+                machine: "Matrix Hip Abductor / Adductor",
+                sets: 3,
+                reps: "15",
+                load: "Комфортный",
+                tips: [
+                    "Спина: плотно прижата к спинке сиденья.",
+                    "Движение: выполняйте плавно и подконтрольно без инерции."
+                ]
+            }
+        ]
+    },
+    {
+        short: "Чт",
+        title: "ЧЕТВЕРГ — Плечи и Кардио",
+        subtitle: "Дельтовидные мышцы и восстановление",
+        exercises: [
+            {
+                name: "1. Жим вверх на плечи сидя",
+                machine: "Matrix Shoulder Press",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий / умеренный",
+                tips: [
+                    "Сиденье: рукояти на уровне ушей или верха плеч.",
+                    "Спина: поясница прижата к спинке, без прогиба.",
+                    "Движение: выжимайте рукояти вверх над головой на выдохе."
+                ]
+            },
+            {
+                name: "2. Отведение рук в стороны в тренажёре",
+                machine: "Matrix Lateral Raise",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий",
+                tips: [
+                    "Посадка: спина прижата, предплечья упираются в подушки.",
+                    "Локти: поднимаются строго через стороны до уровня плеч.",
+                    "Контроль: не поднимайте плечи к ушам (трапеции расслаблены)."
+                ]
+            },
+            {
+                name: "3. Обратная бабочка (задняя дельта)",
+                machine: "Matrix Rear Delt",
+                sets: 3,
+                reps: "12–15",
+                load: "Лёгкий",
+                tips: [
+                    "Посадка: грудь прижата к подушке, рукояти на уровне плеч.",
+                    "Движение: разводите руки назад, не сводя лопатки слишком сильно."
+                ]
+            },
+            {
+                name: "4. Кардио в ровном пульсе (Эллипс / Вело)",
+                machine: "Matrix Elliptical / Upright Bike",
+                sets: 1,
+                reps: "15–20 мин",
+                load: "Лёгкий темп",
+                isCardio: true,
+                tips: [
+                    "Темп: комфортный разговорный темп без одышки."
+                ]
+            }
+        ]
+    },
+    {
+        short: "Пт",
+        title: "ПЯТНИЦА — Спина, Пресс и Кор",
+        subtitle: "Базовая тренировка",
+        exercises: [
+            {
+                name: "1. Вертикальная тяга к груди",
+                machine: "Matrix Lat Pulldown",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Валики: плотно фиксируют бёдра, стопы на полу.",
+                    "Хват: чуть шире плеч, грудь слегка приподнята вверх.",
+                    "Движение: тяните рукоять локтями к верху груди без рывков."
+                ]
+            },
+            {
+                name: "2. Горизонтальная тяга сидя",
+                machine: "Matrix Seated Row",
+                sets: 3,
+                reps: "12–15",
+                load: "Умеренный",
+                tips: [
+                    "Упор: грудь плотно прижата к опорной подушке.",
+                    "Хват: нейтральный (ладони смотрят друг на друга).",
+                    "Движение: тяните локти назад вдоль корпуса, сводя лопатки."
+                ]
+            },
+            {
+                name: "3. Скручивания на пресс в тренажёре",
+                machine: "Matrix Abdominal Crunch",
+                sets: 3,
+                reps: "12–15",
+                load: "Комфортный",
+                tips: [
+                    "Посадка: поясница прижата к спинке, стопы на упорах.",
+                    "Движение: скручивайте грудную клетку вниз на мощном выдохе.",
+                    "Важно: работайте прессом, не тяните вес руками и шеей."
+                ]
+            },
+            {
+                name: "4. Подъём коленей в упоре",
+                machine: "Стойка Matrix Vertical Knee Raise",
+                sets: 3,
+                reps: "10–12",
+                load: "Собственный вес",
+                isBodyweight: true,
+                tips: [
+                    "Стойка VKR: поясница прижата, подтягивайте колени к груди."
+                ]
+            },
+            {
+                name: "5. Планка на предплечьях",
+                machine: "Коврик (Зона ABS)",
+                sets: 3,
+                reps: "30–45 сек",
+                load: "Собственный вес",
+                isBodyweight: true,
+                tips: [
+                    "Планка: локти под плечами, корпус вытянут в прямую линию.",
+                    "Дыхание: ровное, без задержек во время удержания планки."
+                ]
+            }
+        ]
+    }
+];
+
+let currentDay = 0;
+let state = JSON.parse(localStorage.getItem('ddx_kaluga_tracker_v1')) || {
+    checks: {},
+    weights: {},
+    warmups: {}
+};
+
+function saveState() {
+    localStorage.setItem('ddx_kaluga_tracker_v1', JSON.stringify(state));
+}
+
+function renderTabs() {
+    const nav = document.getElementById('daysNav');
+    nav.innerHTML = '';
+    workoutPlan.forEach((day, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'day-tab' + (idx === currentDay ? ' active' : '');
+        if (isDayCompleted(idx)) btn.classList.add('completed');
+        btn.textContent = day.short;
+        btn.onclick = () => {
+            currentDay = idx;
+            renderAll();
+        };
+        nav.appendChild(btn);
+    });
+}
+
+function isDayCompleted(dayIdx) {
+    const day = workoutPlan[dayIdx];
+    let total = 0;
+    let done = 0;
+    day.exercises.forEach((ex, exIdx) => {
+        for (let s = 0; s < ex.sets; s++) {
+            total++;
+            if (state.checks[`${dayIdx}_${exIdx}_${s}`]) done++;
+        }
+    });
+    return total > 0 && done === total;
+}
+
+function toggleWarmup() {
+    state.warmups[currentDay] = !state.warmups[currentDay];
+    saveState();
+    renderAll();
+}
+
+function toggleSet(exIdx, setIdx) {
+    const key = `${currentDay}_${exIdx}_${setIdx}`;
+    state.checks[key] = !state.checks[key];
+    saveState();
+    renderAll();
+}
+
+function updateWeight(exIdx, val) {
+    state.weights[`${currentDay}_${exIdx}`] = val;
+    saveState();
+}
+
+function toggleTech(exIdx) {
+    const el = document.getElementById(`tech_${exIdx}`);
+    el.classList.toggle('open');
+}
+
+function resetCurrentDay() {
+    if (!confirm('Сбросить все отметки подходов за этот день? (Рабочие веса останутся)')) return;
+    const day = workoutPlan[currentDay];
+    state.warmups[currentDay] = false;
+    day.exercises.forEach((ex, exIdx) => {
+        for (let s = 0; s < ex.sets; s++) {
+            delete state.checks[`${currentDay}_${exIdx}_${s}`];
+        }
+    });
+    saveState();
+    renderAll();
+}
+
+function renderAll() {
+    renderTabs();
+    const day = workoutPlan[currentDay];
+    document.getElementById('dayTitle').textContent = day.title;
+    document.getElementById('daySubtitle').textContent = day.subtitle;
+
+    const warmupBtn = document.getElementById('warmupCheck');
+    if (state.warmups[currentDay]) {
+        warmupBtn.classList.add('checked');
+    } else {
+        warmupBtn.classList.remove('checked');
+    }
+
+    const list = document.getElementById('exercisesList');
+    list.innerHTML = '';
+
+    let totalSets = 0;
+    let completedSets = 0;
+
+    day.exercises.forEach((ex, exIdx) => {
+        const card = document.createElement('div');
+        card.className = 'exercise-card';
+
+        let setsHtml = '';
+        for (let s = 0; s < ex.sets; s++) {
+            totalSets++;
+            const isChecked = !!state.checks[`${currentDay}_${exIdx}_${s}`];
+            if (isChecked) completedSets++;
+            setsHtml += `<button class="set-btn ${isChecked ? 'checked' : ''}" onclick="toggleSet(${exIdx}, ${s})">
+                <span>П-${s + 1}</span>
+            </button>`;
+        }
+
+        const savedWeight = state.weights[`${currentDay}_${exIdx}`] || '';
+        const weightHtml = (!ex.isCardio && !ex.isBodyweight) ? `
+            <div class="weight-input-wrap">
+                <input type="text" inputmode="decimal" class="weight-input" placeholder="кг" 
+                    value="${savedWeight}" oninput="updateWeight(${exIdx}, this.value)">
+            </div>` : '';
+
+        const tipsList = ex.tips.map(t => `<li>${t}</li>`).join('');
+
+        card.innerHTML = `
+            <div class="ex-top">
+                <div>
+                    <div class="ex-title">${ex.name}</div>
+                    <div class="ex-machine">${ex.machine}</div>
+                </div>
+            </div>
+            <div class="ex-meta">
+                <span class="badge">${ex.sets} × ${ex.reps}</span>
+                <span class="badge">Нагрузка: ${ex.load}</span>
+            </div>
+            <div class="controls-row">
+                <div class="sets-group">${setsHtml}</div>
+                ${weightHtml}
+            </div>
+            <button class="tech-toggle" onclick="toggleTech(${exIdx})">Техника и настройка Matrix ▾</button>
+            <div class="tech-details" id="tech_${exIdx}">
+                <ul>${tipsList}</ul>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+
+    const pct = totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+}
+
+// Таймер отдыха
+let timerInterval = null;
+let timeLeft = 90;
+
+function updateTimerDisplay() {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+    const s = String(timeLeft % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+
+function startTimer(seconds) {
+    clearInterval(timerInterval);
+    timeLeft = seconds;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            document.getElementById('timerDisplay').textContent = "ГОТОВО";
+        }
+    }, 1000);
+}
+
+function resetTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 90;
+    updateTimerDisplay();
+}
+
+renderAll();
+</script>
+</body>
+</html>
